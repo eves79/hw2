@@ -78,12 +78,12 @@ sampleExpr3 =
 
 exprToString :: Expr -> String
 exprToString VarX                 = "x"
-exprToString VarY                 = error "TBD:VarY"
-exprToString (Sine e)             = error "TBD:Sin"
-exprToString (Cosine e)           = error "TBD:Cos"
-exprToString (Average e1 e2)      = error "TBD:Avg"
-exprToString (Times e1 e2)        = error "TBD:Times"
-exprToString (Thresh e1 e2 e3 e4) = error "TBD:Thresh"
+exprToString VarY                 = "y"
+exprToString (Sine e)             = "sin(pi*" ++ exprToString e ++ ")"
+exprToString (Cosine e)           = "cos(pi*" ++ exprToString e ++ ")"
+exprToString (Average e1 e2)      = "((" ++ exprToString e1 ++ "+" ++ exprToString e2 ++ ")/2)"
+exprToString (Times e1 e2)        = exprToString e1 ++ "*" ++ exprToString e2
+exprToString (Thresh e1 e2 e3 e4) = "(" ++ exprToString e1 ++ "<" ++ exprToString e2 ++ "?" ++ exprToString e3 ++ ":" ++ exprToString e4 ++ ")"
 
 --------------------------------------------------------------------------------
 -- | Evaluating arithmetic expressions at a given (x, y)-coordinate ------------
@@ -99,7 +99,24 @@ exprToString (Thresh e1 e2 e3 e4) = error "TBD:Thresh"
 -- 0.8090169943749475
 
 eval :: Double -> Double -> Expr -> Double
-eval x y e = error "TBD:eval"
+eval x y e =
+  case e of
+    VarX -> x
+    VarY -> y
+
+    Sine expr ->  sin (pi * eval x y expr)
+    Cosine expr -> cos (pi * eval x y expr)
+
+    Average lExpr rExpr -> (eval x y lExpr + eval x y rExpr) / 2   --avg the values of both subexpressions
+
+    Times lExpr rExpr -> eval x y lExpr * eval x y rExpr
+
+-- choose which branch to evaluate based on the comparison 
+    Thresh testExpr compareExpr yes no ->    
+      if eval x y testExpr < eval x y compareExpr 
+        then eval x y yes
+        else eval x y no
+
 
 evalFn :: Double -> Double -> Expr -> Double
 evalFn x y e = assert (-1.0 <= rv && rv <= 1.0) rv
@@ -120,7 +137,19 @@ build 0
   | otherwise = VarY
   where
     r         = rand 10
-build d       = error "TBD:build"
+build d
+  | r < 2 = Sine smaller1
+  | r < 4 = Cosine smaller1
+  | r < 6 = Average smaller1 smaller2
+  | r < 8 = Times smaller1 smaller2
+  | otherwise = Thresh smaller1 smaller2 smaller3 smaller4
+  where
+    --build smaller expressions to use inside the current expression
+    r = rand 10
+    smaller1 = build (d - 1)
+    smaller2 = build (d - 1)
+    smaller3 = build (d - 1)
+    smaller4 = build (d - 1)
 
 --------------------------------------------------------------------------------
 -- | Best Image "Seeds" --------------------------------------------------------
@@ -128,16 +157,16 @@ build d       = error "TBD:build"
 
 -- grayscale
 g1, g2, g3 :: (Int, Int)
-g1 = (error "TBD:depth1", error "TBD:seed1")
-g2 = (error "TBD:depth2", error "TBD:seed2")
-g3 = (error "TBD:depth3", error "TBD:seed3")
+g1 = (9, 12)
+g2 = (10, 21)
+g3 = (11, 33)
 
 
 -- color
 c1, c2, c3 :: (Int, Int)
-c1 = (error "TBD:depth1", error "TBD:seed1")
-c2 = (error "TBD:depth2", error "TBD:seed2")
-c3 = (error "TBD:depth3", error "TBD:seed3")
+c1 = (9, 7)
+c2 = (10, 19)
+c3 = (11, 42)
 
 --------------------------------------------------------------------------------
 --------------------------------------------------------------------------------
